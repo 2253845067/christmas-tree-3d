@@ -23,6 +23,7 @@ interface SettingsPanelProps {
   onUpdateScene: (patch: Partial<SceneSettings>) => void;
   onResetAll: () => void;
   customPhotoCount: number;
+  presetPhotoCount: number;
   onUploadPhotos: (files: FileList) => void;
   onClearCustomPhotos: () => void;
 }
@@ -106,6 +107,7 @@ export function SettingsPanel({
   onUpdateScene,
   onResetAll,
   customPhotoCount,
+  presetPhotoCount,
   onUploadPhotos,
   onClearCustomPhotos,
 }: SettingsPanelProps) {
@@ -460,7 +462,11 @@ export function SettingsPanel({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-white">自定义拍立得照片</span>
                 <span className="text-[11px] text-amber-300">
-                  {customPhotoCount > 0 ? `已上传 ${customPhotoCount} 张` : '默认节日插画'}
+                  {customPhotoCount > 0
+                    ? `临时上传 ${customPhotoCount} 张`
+                    : presetPhotoCount > 0
+                    ? `已预置 ${presetPhotoCount} 张`
+                    : '默认节日插画'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed">

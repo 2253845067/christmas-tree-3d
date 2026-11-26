@@ -28,7 +28,7 @@ import { ChristmasScene } from './components/scene/ChristmasScene';
 import { BottomControlBar } from './components/ui/BottomControlBar';
 import { SettingsPanel } from './components/ui/SettingsPanel';
 import { GestureController } from './components/gesture/GestureController';
-import { createTextureFromImageUrl } from './utils/polaroidTextures';
+import { createTextureFromImageUrl, loadPresetPolaroidTextures } from './utils/polaroidTextures';
 import { musicBox } from './utils/christmasAudio';
 
 function detectMobileViewport() {
@@ -71,9 +71,29 @@ export default function App() {
   const [fireworks, setFireworks] = useState<FireworkBurst[]>([]);
   const fireworkIdRef = useRef(1);
 
-  // Custom Polaroid photos uploaded locally
+  // Preset photos bundled from src/assets/photos/ + optional temporary local uploads
+  const [presetTextures, setPresetTextures] = useState<THREE.Texture[]>([]);
   const [customTextures, setCustomTextures] = useState<THREE.Texture[]>([]);
   const objectUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    let loaded: THREE.Texture[] = [];
+    loadPresetPolaroidTextures().then((textures) => {
+      if (!active) {
+        textures.forEach((t) => t.dispose());
+        return;
+      }
+      loaded = textures;
+      setPresetTextures(textures);
+    });
+    return () => {
+      active = false;
+      loaded.forEach((t) => t.dispose());
+    };
+  }, []);
+
+  const activePolaroidTextures = customTextures.length > 0 ? customTextures : presetTextures;
 
   // Subtle floating toast feedback
   const [toast, setToast] = useState<string | null>(null);
@@ -272,7 +292,7 @@ export default function App() {
         gestureRotationRef={gestureRotationRef}
         fireworks={fireworks}
         onFinishFirework={handleFinishFirework}
-        customTextures={customTextures}
+        customTextures={activePolaroidTextures}
         onDoubleClickScene={handleLaunchFirework}
         isMobile={isMobile}
       />
@@ -466,6 +486,7 @@ export default function App() {
         onUpdateScene={updateScene}
         onResetAll={handleResetAll}
         customPhotoCount={customTextures.length}
+        presetPhotoCount={presetTextures.length}
         onUploadPhotos={handleUploadPhotos}
         onClearCustomPhotos={handleClearCustomPhotos}
       />

@@ -1,6 +1,6 @@
 # 🎄 星雪圣诞树 · 3D Interactive Christmas Tree
 
-一款基于 **React + Three.js (React Three Fiber) + GLSL 自定义着色器 + MediaPipe AI 手势识别** 打造的沉浸式 3D 圣诞树与仿真飘雪交互体验。参考了 [moleculemmeng020425/christmas-tree](https://github.com/moleculemmeng020425/christmas-tree) 与 [fuguther/gesture-christmas-tree-2](https://github.com/fuguther/gesture-christmas-tree-2) 的核心创意，并在圣诞氛围、仿真雪花粒子引擎与现代交互控制上进行了深度重构与优化。
+一款基于 **React + Three.js (React Three Fiber) + GLSL 自定义着色器 + MediaPipe AI 手势识别** 打造的沉浸式 3D 圣诞树与仿真飘雪交互体验。参考了 [moleculemmeng020425/christmas-tree](https://github.com/moleculemmeng020425/christmas-tree) 与 [fuguther/gesture-christmas-tree-2](https://github.com/fuguther/gesture-christmas-tree-2) 的核心创意，并在圣诞氛围、仿真雪花粒子引擎与桌面/移动端交互控制上进行了深度重构与优化。
 
 ## ✨ 核心亮点
 
@@ -15,20 +15,28 @@
   5. **轻柔光斑**（电影级镜头景深虚化光斑）
 - **独立雪花设置面板**：支持实时调节雪花素材、飘落速度、密度数量（300–4000 枚）、颗粒尺寸、风力与风向、空气扰流、透明度、4 种雪花色调及 4 套气候预设（静谧微雪 / 浪漫纷飞 / 极地风雪 / 时光定格）。
 
-### 🎄 圣诞视觉与多维交互体验
+### 🎄 圣诞视觉与全端交互体验
 - **16,500+ 叶序分层粒子圣诞树**：基于 Phyllotaxis 黄金角分层与自然下垂轮廓，支持「聚合圣诞树 ↔ 散作星尘银河」丝滑过渡。
 - **丰富圣诞装饰元素**：金属光泽彩球、树底与树身礼盒、螺旋暖光粒子丝带、380 枚动态呼吸彩灯、立体金星与星芒光晕、冰霜地面光环。
-- **双面拍立得记忆画廊**：内置 8 款手绘风格圣诞冬夜卡片，支持在设置面板中一键上传本地照片（纯浏览器本地渲染，不上传服务器）。
+- **双面拍立得记忆画廊**：支持提前预置照片打包部署，也支持访客在设置面板临时选择本地照片预览（自动居中裁剪，不变形）。
 - **4 套圣诞主题**：经典松金、冰雪极光、暖冬绯金、梦幻星夜，一键平滑切换配色与氛围光照。
 - **多层 3D 节日烟花**：点击底部按钮、按 `F` 键、双击夜空或手势触发，呈现三层球壳渐变烟花与重力拖尾。
-- **可选 AI 摄像头手势控制**：点击右上角「AI 手势」按需开启（不强制索取摄像头权限），支持：
-  - ✊ 握拳：聚合圣诞树
-  - 🖐️ 张开手掌：散作星尘银河
-  - 👋 手掌移动：平滑旋转与俯仰视角
-  - ☝️ 1 根手指：切换圣诞主题
-  - ✌️ 2 根手指：开启 / 暂停飘雪
-  - 🤟 3 根手指：绽放节日烟花
-- **内置圣诞八音盒音效**：基于 Web Audio API 合成的轻柔八音盒旋律，零音频文件依赖，可随时静音/开启。
+- **移动端专项适配**：竖屏自动拉远相机完整取景、移动端自适应画质与粒子数量、底部两排拇指友好控制岛 + Bottom Sheet 设置抽屉、安全区适配与双轻点放烟花。
+- **可选 AI 摄像头手势控制**：点击右上角按需开启（不强制索取摄像头权限），支持握拳聚合、张手散开、手移旋转、1/2/3 指分别切换主题/开关飘雪/放烟花。
+- **内置圣诞八音盒音效**：基于 Web Audio API 合成的轻柔八音盒旋律，零音频文件依赖。
+
+## 🖼️ 提前预置拍立得照片
+
+如果想让别人打开网站时直接看到你准备好的照片，只需将图片放入以下目录：
+
+```text
+src/assets/photos/
+```
+
+- **支持格式**：`.jpg` / `.jpeg` / `.png` / `.webp` / `.avif`
+- **免重命名、免改代码**：任意文件名都可以，构建时 Vite 会自动扫描全部图片并打包挂到树上的拍立得相框中；目录为空时自动回退显示内置的 8 款圣诞冬夜插画。
+- **自动居中裁剪**：无论横图还是竖图都会自动居中裁剪为正方形纹理，不会拉伸变形。
+- **建议**：单张图片尽量控制在 `500KB` 以内以提升手机端加载速度；如含私人照片，建议将 GitHub 仓库设为 **Private（私有）**。
 
 ## 🚀 本地开发
 
@@ -46,30 +54,18 @@ npm run build
 npm run preview
 ```
 
-## ☁️ 推送到 GitHub 并使用腾讯云 EdgeOne Pages 部署
+## ☁️ 腾讯云 EdgeOne Pages 部署
 
-### 1. 推送本地仓库到 GitHub
+在 [腾讯云 EdgeOne Pages 控制台](https://console.cloud.tencent.com/edgeone/pages) 创建项目并关联你的 Git 仓库，构建参数如下：
 
-在 GitHub 创建一个新的空仓库（例如 `christmas-tree-3d`），然后在本项目目录执行：
+- **框架预设**：`Vite`
+- **构建命令 (Build Command)**：`npm run build`
+- **输出目录 (Output Directory)**：`dist`
+- **Node.js 版本**：`20.x`（或 `18.x` 及以上）
 
-```bash
-git remote add origin https://github.com/<你的用户名>/christmas-tree-3d.git
-git branch -M main
-git push -u origin main
-```
+部署完成后会自动获得 HTTPS 访问域名，手机端与桌面端均可正常启用摄像头 AI 手势功能。
 
-### 2. 腾讯云 EdgeOne Pages 一键部署
-
-1. 登录 [腾讯云 EdgeOne Pages 控制台](https://console.cloud.tencent.com/edgeone/pages)。
-2. 点击 **创建项目** → 选择 **连接 Git 仓库** → 授权并选择刚推送的 GitHub 仓库。
-3. 构建配置按以下参数填写（EdgeOne 通常会自动识别 Vite）：
-   - **框架预设**：`Vite`
-   - **构建命令 (Build Command)**：`npm run build`
-   - **输出目录 (Output Directory)**：`dist`
-   - **Node.js 版本**：`20.x`（或 `18.x` 及以上）
-4. 点击 **开始部署**，构建完成后即可获得 HTTPS 访问域名（HTTPS 环境下可正常启用浏览器摄像头 AI 手势控制）。
-
-## ⌨️ 快捷键
+## ⌨️ 快捷键（桌面端）
 
 | 按键 | 功能 |
 | --- | --- |

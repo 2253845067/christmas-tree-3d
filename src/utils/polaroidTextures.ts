@@ -317,15 +317,57 @@ export function getDefaultPolaroidTextures(): THREE.CanvasTexture[] {
 
 export function createTextureFromImageUrl(url: string): Promise<THREE.Texture> {
   return new Promise((resolve, reject) => {
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      url,
-      (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        resolve(tex);
-      },
-      undefined,
-      reject
-    );
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      // Center-crop to 512x512 square so portrait/landscape photos never stretch on Polaroid frames
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvas context unavailable'));
+        return;
+      }
+
+      const sw = img.naturalWidth || img.width;
+      const sh = img.naturalHeight || img.height;
+      const side = Math.min(sw, sh);
+      const sx = (sw - side) / 2;
+      const sy = (sh - side) / 2;
+
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      resolve(tex);
+    };
+    img.onerror = (err) => reject(err);
+    img.src = url;
   });
+}
+
+// Automatically bundle any photos placed in src/assets/photos/
+const presetPhotoModules = import.meta.glob<string>(
+  '../assets/photos/*.{jpg,jpeg,png,webp,avif,JPG,JPEG,PNG,WEBP,AVIF}',
+  { eager: true, import: 'default' }
+);
+
+export function getPresetPhotoUrls(): string[] {
+  return Object.keys(presetPhotoModules)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .map((key) => presetPhotoModules[key]);
+}
+
+export async function loadPresetPolaroidTextures(): Promise<THREE.Texture[]> {
+  const urls = getPresetPhotoUrls();
+  if (urls.length === 0) return [];
+  const results = await Promise.allSettled(urls.map((u) => createTextureFromImageUrl(u)));
+  return results
+    .filter((r): r is PromiseFulfilledResult<THREE.Texture> => r.status === 'fulfilled')
+    .map((r) => r.value);
 }
