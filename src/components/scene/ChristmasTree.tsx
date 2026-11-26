@@ -138,9 +138,15 @@ function sampleChaosSphere(radius: number): [number, number, number] {
 }
 
 // --- Foliage Component ---
-function FoliageParticles({ state, theme }: { state: TreeState; theme: ThemePalette }) {
-  const count = TREE_CONFIG.foliageCount;
-
+function FoliageParticles({
+  state,
+  theme,
+  count,
+}: {
+  state: TreeState;
+  theme: ThemePalette;
+  count: number;
+}) {
   const geometry = useMemo(() => {
     const positions = new Float32Array(count * 3);
     const targetPositions = new Float32Array(count * 3);
@@ -845,6 +851,7 @@ interface ChristmasTreeProps {
   theme: ThemePalette;
   sceneSettings: SceneSettings;
   customTextures: THREE.Texture[];
+  isMobile: boolean;
 }
 
 export function ChristmasTree({
@@ -852,10 +859,13 @@ export function ChristmasTree({
   theme,
   sceneSettings,
   customTextures,
+  isMobile,
 }: ChristmasTreeProps) {
+  const foliageCount = isMobile ? 10500 : TREE_CONFIG.foliageCount;
+
   return (
-    <group position={[0, -1.2, 0]}>
-      <FoliageParticles state={treeState} theme={theme} />
+    <group position={[0, isMobile ? -0.4 : -1.2, 0]}>
+      <FoliageParticles state={treeState} theme={theme} count={foliageCount} />
       {sceneSettings.showGarland && <RibbonGarland state={treeState} theme={theme} />}
       {sceneSettings.showOrnaments && <ChristmasOrnaments state={treeState} theme={theme} />}
       <FairyLights state={treeState} theme={theme} />

@@ -18,6 +18,7 @@ interface SceneContentProps {
   fireworks: FireworkBurst[];
   onFinishFirework: (id: number) => void;
   customTextures: THREE.Texture[];
+  isMobile: boolean;
 }
 
 function AtmosphereBackground({ theme }: { theme: ThemePalette }) {
@@ -47,6 +48,38 @@ function AtmosphereBackground({ theme }: { theme: ThemePalette }) {
   return null;
 }
 
+// Automatically adjusts camera distance on portrait / mobile screens so the full tree fits comfortably
+function ResponsiveCameraRig({
+  controlsRef,
+}: {
+  controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
+}) {
+  const { camera, size } = useThree();
+  const lastOrientationRef = useRef<'portrait' | 'landscape' | null>(null);
+
+  useEffect(() => {
+    const aspect = size.width / Math.max(size.height, 1);
+    const orientation: 'portrait' | 'landscape' = aspect < 0.82 ? 'portrait' : 'landscape';
+
+    if (lastOrientationRef.current !== orientation) {
+      lastOrientationRef.current = orientation;
+      const targetZ =
+        orientation === 'portrait'
+          ? THREE.MathUtils.clamp(31 / Math.max(aspect, 0.42), 50, 68)
+          : 42;
+      const targetY = orientation === 'portrait' ? 4.8 : 5.5;
+      camera.position.set(0, targetY, targetZ);
+      camera.updateProjectionMatrix();
+      if (controlsRef.current) {
+        controlsRef.current.target.set(0, orientation === 'portrait' ? -1.4 : 0, 0);
+        controlsRef.current.update();
+      }
+    }
+  }, [camera, controlsRef, size.width, size.height]);
+
+  return null;
+}
+
 function SceneContent({
   treeState,
   theme,
@@ -56,6 +89,7 @@ function SceneContent({
   fireworks,
   onFinishFirework,
   customTextures,
+  isMobile,
 }: SceneContentProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
@@ -81,14 +115,16 @@ function SceneContent({
     <>
       <AtmosphereBackground theme={theme} />
       <PerspectiveCamera makeDefault position={[0, 5.5, 42]} fov={46} near={0.5} far={260} />
+      <ResponsiveCameraRig controlsRef={controlsRef} />
 
       <OrbitControls
         ref={controlsRef}
         enablePan={false}
         enableDamping
-        dampingFactor={0.06}
-        minDistance={18}
-        maxDistance={85}
+        dampingFactor={0.07}
+        rotateSpeed={isMobile ? 0.72 : 0.85}
+        minDistance={isMobile ? 22 : 18}
+        maxDistance={isMobile ? 96 : 85}
         autoRotate={sceneSettings.autoRotate}
         autoRotateSpeed={sceneSettings.rotateSpeed * (treeState === 'FORMED' ? 1.0 : 0.45)}
         maxPolarAngle={Math.PI * 0.62}
@@ -96,7 +132,15 @@ function SceneContent({
       />
 
       {/* Starry Winter Night Sky */}
-      <Stars radius={95} depth={55} count={4200} factor={3.6} saturation={0.2} fade speed={0.75} />
+      <Stars
+        radius={95}
+        depth={55}
+        count={isMobile ? 2200 : 4200}
+        factor={3.6}
+        saturation={0.2}
+        fade
+        speed={0.75}
+      />
 
       {/* Warm Festive Lighting */}
       <ambientLight intensity={0.65} color={theme.ambientColor} />
@@ -111,6 +155,7 @@ function SceneContent({
         theme={theme}
         sceneSettings={sceneSettings}
         customTextures={customTextures}
+        isMobile={isMobile}
       />
 
       {/* Realistic Delicate 3D Snowfall Particle System */}
@@ -138,22 +183,40 @@ interface ChristmasSceneProps extends SceneContentProps {
   onDoubleClickScene?: () => void;
 }
 
-export function ChristmasScene({ onDoubleClickScene, ...props }: ChristmasSceneProps) {
+export function ChristmasScene({ onDoubleClickScene, isMobile, ...props }: ChristmasSceneProps) {
+  // Touch double-tap detection so mobile Safari/Android users can also double-tap sky for fireworks
+  const lastTapRef = useRef<{ time: number; x: number; y: number }>({ time: 0, x: 0, y: 0 });
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!onDoubleClickScene || e.changedTouches.length !== 1) return;
+    const touch = e.changedTouches[0];
+    const now = performance.now();
+    const dt = now - lastTapRef.current.time;
+    const dist = Math.hypot(touch.clientX - lastTapRef.current.x, touch.clientY - lastTapRef.current.y);
+    if (dt > 40 && dt < 280 && dist < 28) {
+      onDoubleClickScene();
+      lastTapRef.current.time = 0;
+    } else {
+      lastTapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
+    }
+  };
+
   return (
     <div
-      className="relative w-full h-full select-none"
+      className="relative w-full h-full select-none touch-none"
       onDoubleClick={onDoubleClickScene}
+      onTouchEnd={handleTouchEnd}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={isMobile ? [1, 1.5] : [1, 2]}
         gl={{
-          antialias: true,
+          antialias: !isMobile,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.08,
         }}
       >
-        <SceneContent {...props} />
+        <SceneContent isMobile={isMobile} {...props} />
       </Canvas>
     </div>
   );

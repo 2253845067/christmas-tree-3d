@@ -31,12 +31,27 @@ import { GestureController } from './components/gesture/GestureController';
 import { createTextureFromImageUrl } from './utils/polaroidTextures';
 import { musicBox } from './utils/christmasAudio';
 
+function detectMobileViewport() {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+}
+
 export default function App() {
+  const [isMobile, setIsMobile] = useState<boolean>(detectMobileViewport);
   const [treeState, setTreeState] = useState<TreeState>('FORMED');
-  const [snowSettings, setSnowSettings] = useState<SnowSettings>(DEFAULT_SNOW_SETTINGS);
+  const [snowSettings, setSnowSettings] = useState<SnowSettings>(() => ({
+    ...DEFAULT_SNOW_SETTINGS,
+    count: detectMobileViewport() ? 1200 : DEFAULT_SNOW_SETTINGS.count,
+  }));
   const [sceneSettings, setSceneSettings] = useState<SceneSettings>(DEFAULT_SCENE_SETTINGS);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(detectMobileViewport());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Audio music box
   const [musicEnabled, setMusicEnabled] = useState(false);
@@ -200,11 +215,14 @@ export default function App() {
   }, [showToast]);
 
   const handleResetAll = useCallback(() => {
-    setSnowSettings(DEFAULT_SNOW_SETTINGS);
+    setSnowSettings({
+      ...DEFAULT_SNOW_SETTINGS,
+      count: isMobile ? 1200 : DEFAULT_SNOW_SETTINGS.count,
+    });
     setSceneSettings(DEFAULT_SCENE_SETTINGS);
     setTreeState('FORMED');
     showToast('已恢复默认雪花与圣诞树配置');
-  }, [showToast]);
+  }, [isMobile, showToast]);
 
   // Cleanup audio & object URLs on unmount
   useEffect(() => {
@@ -244,7 +262,7 @@ export default function App() {
   ]);
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#030812] text-white">
+    <main className="relative w-screen h-[100dvh] overflow-hidden bg-[#030812] text-white">
       {/* 3D WebGL Canvas */}
       <ChristmasScene
         treeState={treeState}
@@ -256,6 +274,7 @@ export default function App() {
         onFinishFirework={handleFinishFirework}
         customTextures={customTextures}
         onDoubleClickScene={handleLaunchFirework}
+        isMobile={isMobile}
       />
 
       {/* Optional MediaPipe AI Hand Gesture Controller */}
@@ -271,18 +290,21 @@ export default function App() {
       />
 
       {/* Minimal Top Bar */}
-      <header className="fixed top-4 left-4 right-4 z-20 flex items-start justify-between pointer-events-none">
+      <header
+        className="fixed top-0 left-3 right-3 sm:left-4 sm:right-4 z-20 flex items-start justify-between pointer-events-none"
+        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+      >
         {/* Festive Title */}
         <div className="pointer-events-auto">
-          <div className="inline-flex flex-col px-4 py-2.5 rounded-2xl bg-[#07111f]/55 border border-white/10 backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] uppercase tracking-[0.26em] text-amber-300/90 font-semibold">
+          <div className="inline-flex flex-col px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-[#07111f]/58 border border-white/10 backdrop-blur-md">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] sm:tracking-[0.26em] text-amber-300/90 font-semibold">
                 Merry Christmas
               </span>
               <span className="w-1 h-1 rounded-full bg-amber-300/60" />
-              <span className="text-[11px] text-slate-300/85">{currentTheme.name}</span>
+              <span className="text-[10px] sm:text-[11px] text-slate-300/85">{currentTheme.name}</span>
             </div>
-            <h1 className="font-display text-lg sm:text-xl font-bold tracking-wide bg-gradient-to-r from-amber-100 via-yellow-200 to-sky-100 bg-clip-text text-transparent">
+            <h1 className="font-display text-sm sm:text-xl font-bold tracking-wide bg-gradient-to-r from-amber-100 via-yellow-200 to-sky-100 bg-clip-text text-transparent">
               星雪圣诞树 · 3D 交互冬夜
             </h1>
           </div>

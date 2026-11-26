@@ -121,14 +121,32 @@ export function SettingsPanel({
   }, []);
 
   return (
-    <aside
-      aria-label="雪花与圣诞树设置面板"
-      className={`fixed top-4 right-4 bottom-24 z-30 w-[calc(100%-2rem)] max-w-[360px] flex flex-col rounded-3xl bg-[#07111f]/92 border border-white/15 backdrop-blur-2xl shadow-[0_24px_64px_rgba(0,0,0,0.65)] transition-all duration-300 ${
-        open
-          ? 'translate-x-0 opacity-100 pointer-events-auto'
-          : 'translate-x-8 opacity-0 pointer-events-none'
-      }`}
-    >
+    <>
+      {/* Mobile tap-outside scrim */}
+      <div
+        onClick={onClose}
+        aria-hidden="true"
+        className={`fixed inset-0 z-20 bg-black/45 backdrop-blur-[2px] transition-opacity duration-300 sm:hidden ${
+          open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      <aside
+        aria-label="雪花与圣诞树设置面板"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        className={`fixed z-30 flex flex-col bg-[#07111f]/94 border border-white/15 backdrop-blur-2xl shadow-[0_24px_64px_rgba(0,0,0,0.68)] transition-all duration-300
+          inset-x-2 bottom-2 max-h-[78dvh] rounded-3xl
+          sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-24 sm:max-h-none sm:w-[360px]
+          ${
+            open
+              ? 'translate-y-0 sm:translate-x-0 opacity-100 pointer-events-auto'
+              : 'translate-y-8 sm:translate-y-0 sm:translate-x-8 opacity-0 pointer-events-none'
+          }`}
+      >
+        {/* Mobile sheet drag pill */}
+        <div className="flex justify-center pt-2 pb-0.5 sm:hidden">
+          <span className="w-10 h-1 rounded-full bg-white/25" />
+        </div>
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/10">
         <div>
@@ -530,6 +548,7 @@ export function SettingsPanel({
           <span>恢复默认</span>
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
