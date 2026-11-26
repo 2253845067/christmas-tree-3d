@@ -49,7 +49,8 @@ function AtmosphereBackground({ theme }: { theme: ThemePalette }) {
   return null;
 }
 
-// Automatically adjusts camera distance and framing for portrait mobile & desktop left-greeting layout
+// Automatically adjusts camera distance and screen-space frustum offset (setViewOffset)
+// so the tree orbits cleanly around its own center while never overlapping the greeting overlay
 function ResponsiveCameraRig({
   controlsRef,
   greetingVisible,
@@ -58,32 +59,70 @@ function ResponsiveCameraRig({
   greetingVisible: boolean;
 }) {
   const { camera, size } = useThree();
-  const lastLayoutKeyRef = useRef<string | null>(null);
+  const lastModeRef = useRef<string | null>(null);
+
+  const desiredOffsetRef = useRef<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
 
   useEffect(() => {
-    const aspect = size.width / Math.max(size.height, 1);
-    const orientation: 'portrait' | 'landscape' = aspect < 0.82 ? 'portrait' : 'landscape';
-    const wideDesktop = aspect >= 1.15 && size.width >= 768;
-    const layoutKey = `${orientation}-${wideDesktop}-${greetingVisible}`;
+    const cam = camera as THREE.PerspectiveCamera;
+    const w = Math.max(size.width, 1);
+    const h = Math.max(size.height, 1);
+    const aspect = w / h;
+    const isPortrait = aspect < 0.82;
+    const isWideDesktop = w >= 768 && aspect >= 1.0;
 
-    if (lastLayoutKeyRef.current !== layoutKey) {
-      lastLayoutKeyRef.current = layoutKey;
-      const targetZ =
-        orientation === 'portrait'
-          ? THREE.MathUtils.clamp(32 / Math.max(aspect, 0.42), 52, 70)
-          : 44;
-      const targetY = orientation === 'portrait' ? 4.4 : 5.2;
-      const offsetX = wideDesktop && greetingVisible ? -6.8 : 0;
-      const offsetY = orientation === 'portrait' ? (greetingVisible ? -3.4 : -1.4) : 0;
+    // Apply pixel-accurate asymmetric frustum offset so OrbitControls still pivots around tree center (0,0,0)
+    if (greetingVisible && isPortrait) {
+      // Shift tree downward by ~10% of screen height so top star & halo clear the top sky greeting completely
+      desiredOffsetRef.current = { x: 0, y: -Math.round(h * 0.1), active: true };
+      cam.setViewOffset(w, h, 0, desiredOffsetRef.current.y, w, h);
+    } else if (greetingVisible && isWideDesktop) {
+      // Shift tree to ~66% horizontal screen center so left calligraphy has wide pure-sky breathing room
+      desiredOffsetRef.current = { x: -Math.round(w * 0.16), y: 0, active: true };
+      cam.setViewOffset(w, h, desiredOffsetRef.current.x, 0, w, h);
+    } else {
+      desiredOffsetRef.current = { x: 0, y: 0, active: false };
+      cam.clearViewOffset();
+    }
+    cam.updateProjectionMatrix();
 
-      camera.position.set(offsetX, targetY, targetZ);
-      camera.updateProjectionMatrix();
+    // Update default camera distance only when orientation or greeting mode changes
+    const modeKey = `${isPortrait ? 'p' : 'l'}-${isWideDesktop ? 'w' : 'n'}-${greetingVisible}`;
+    if (lastModeRef.current !== modeKey) {
+      lastModeRef.current = modeKey;
+      const targetZ = isPortrait
+        ? THREE.MathUtils.clamp((greetingVisible ? 38 : 31) / Math.max(aspect, 0.44), 68, 82)
+        : greetingVisible && isWideDesktop
+        ? 46
+        : 42;
+      cam.position.set(0, isPortrait ? 4.2 : 5.2, targetZ);
+      cam.updateProjectionMatrix();
       if (controlsRef.current) {
-        controlsRef.current.target.set(offsetX, offsetY, 0);
+        controlsRef.current.target.set(0, 0, 0);
         controlsRef.current.update();
       }
     }
+
+    return () => {
+      cam.clearViewOffset();
+    };
   }, [camera, controlsRef, size.width, size.height, greetingVisible]);
+
+  // Guard against any internal R3F camera resize reset
+  useFrame(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const d = desiredOffsetRef.current;
+    if (d.active) {
+      if (!cam.view || !cam.view.enabled || cam.view.offsetX !== d.x || cam.view.offsetY !== d.y) {
+        cam.setViewOffset(Math.max(size.width, 1), Math.max(size.height, 1), d.x, d.y, Math.max(size.width, 1), Math.max(size.height, 1));
+        cam.updateProjectionMatrix();
+      }
+    }
+  });
 
   return null;
 }
