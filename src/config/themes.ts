@@ -1,4 +1,11 @@
-import { SnowSettings, SceneSettings, ThemeId, ThemePalette, SnowTintId } from '../types';
+import {
+  GreetingSettings,
+  SnowSettings,
+  SceneSettings,
+  ThemeId,
+  ThemePalette,
+  SnowTintId,
+} from '../types';
 
 export const THEMES: Record<ThemeId, ThemePalette> = {
   classic: {
@@ -19,6 +26,9 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     ambientColor: '#14382a',
     keyLightColor: '#ffdc96',
     accentHex: '#f5c451',
+    greetingText: '#fff5d6',
+    greetingGlowPrimary: 'rgba(255, 209, 102, 0.82)',
+    greetingGlowSecondary: 'rgba(64, 214, 134, 0.42)',
   },
   aurora: {
     id: 'aurora',
@@ -38,6 +48,9 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     ambientColor: '#10344d',
     keyLightColor: '#b8ecff',
     accentHex: '#72efdd',
+    greetingText: '#e2fbff',
+    greetingGlowPrimary: 'rgba(114, 239, 221, 0.84)',
+    greetingGlowSecondary: 'rgba(72, 191, 227, 0.46)',
   },
   crimson: {
     id: 'crimson',
@@ -57,6 +70,9 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     ambientColor: '#3a151c',
     keyLightColor: '#ffcb80',
     accentHex: '#ff8a65',
+    greetingText: '#fff0d8',
+    greetingGlowPrimary: 'rgba(255, 162, 92, 0.85)',
+    greetingGlowSecondary: 'rgba(230, 57, 70, 0.48)',
   },
   rose: {
     id: 'rose',
@@ -76,6 +92,9 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     ambientColor: '#2d1447',
     keyLightColor: '#ffc8e4',
     accentHex: '#ff85b3',
+    greetingText: '#ffe0f0',
+    greetingGlowPrimary: 'rgba(255, 120, 190, 0.88)',
+    greetingGlowSecondary: 'rgba(199, 125, 255, 0.48)',
   },
 };
 
@@ -115,6 +134,21 @@ export const DEFAULT_SCENE_SETTINGS: SceneSettings = {
   showGarland: true,
   showGroundGlow: true,
 };
+
+// 默认祝福文案配置（改这里可固定默认显示的名字与祝福语，也可通过 URL 参数 ?name=xxx&text=xxx&sub=xxx 覆盖）
+export const DEFAULT_GREETING_SETTINGS: GreetingSettings = {
+  visible: true,
+  mainText: 'Merry Christmas',
+  name: '',
+  subText: '比圣诞先抵达的，是送给你的偏爱',
+};
+
+export const BLESSING_PRESETS: string[] = [
+  '比圣诞先抵达的，是送给你的偏爱',
+  '愿漫天星雪，都落在你的温柔里',
+  '岁末将至，敬颂冬绥，平安喜乐',
+  '愿今年所有的美好，都如期而至',
+];
 
 export const SNOW_PRESETS: Array<{
   id: string;

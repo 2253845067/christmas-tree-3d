@@ -13,12 +13,14 @@ import {
 import {
   FireworkBurst,
   GestureStatusInfo,
+  GreetingSettings,
   SceneSettings,
   SnowSettings,
   ThemeId,
   TreeState,
 } from './types';
 import {
+  DEFAULT_GREETING_SETTINGS,
   DEFAULT_SCENE_SETTINGS,
   DEFAULT_SNOW_SETTINGS,
   THEME_LIST,
@@ -27,8 +29,14 @@ import {
 import { ChristmasScene } from './components/scene/ChristmasScene';
 import { BottomControlBar } from './components/ui/BottomControlBar';
 import { SettingsPanel } from './components/ui/SettingsPanel';
+import { GreetingOverlay } from './components/ui/GreetingOverlay';
 import { GestureController } from './components/gesture/GestureController';
 import { createTextureFromImageUrl, loadPresetPolaroidTextures } from './utils/polaroidTextures';
+import {
+  buildShareUrl,
+  readInitialGreetingFromUrl,
+  readInitialThemeFromUrl,
+} from './utils/greetingParams';
 import { musicBox } from './utils/christmasAudio';
 
 function detectMobileViewport() {
@@ -43,9 +51,21 @@ export default function App() {
     ...DEFAULT_SNOW_SETTINGS,
     count: detectMobileViewport() ? 1200 : DEFAULT_SNOW_SETTINGS.count,
   }));
-  const [sceneSettings, setSceneSettings] = useState<SceneSettings>(DEFAULT_SCENE_SETTINGS);
+  const [sceneSettings, setSceneSettings] = useState<SceneSettings>(() => ({
+    ...DEFAULT_SCENE_SETTINGS,
+    theme: readInitialThemeFromUrl(DEFAULT_SCENE_SETTINGS.theme),
+  }));
+  const [greetingSettings, setGreetingSettings] = useState<GreetingSettings>(
+    readInitialGreetingFromUrl
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+
+  // Sync browser tab title when custom recipient name is set
+  useEffect(() => {
+    const trimmed = greetingSettings.name.trim();
+    document.title = trimmed ? `圣诞树请查收 · ${trimmed} 🎄` : '圣诞树请查收 🎄';
+  }, [greetingSettings.name]);
 
   useEffect(() => {
     const onResize = () => setIsMobile(detectMobileViewport());
@@ -114,6 +134,20 @@ export default function App() {
   const updateScene = useCallback((patch: Partial<SceneSettings>) => {
     setSceneSettings((prev) => ({ ...prev, ...patch }));
   }, []);
+
+  const updateGreeting = useCallback((patch: Partial<GreetingSettings>) => {
+    setGreetingSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleCopyShareLink = useCallback(async () => {
+    const shareUrl = buildShareUrl(greetingSettings, sceneSettings.theme);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('🔗 已复制专属祝福链接，可直接分享给好友');
+    } catch {
+      window.prompt('复制下方专属链接分享给好友：', shareUrl);
+    }
+  }, [greetingSettings, sceneSettings.theme, showToast]);
 
   const handleCycleTheme = useCallback(() => {
     setSceneSettings((prev) => {
@@ -240,6 +274,7 @@ export default function App() {
       count: isMobile ? 1200 : DEFAULT_SNOW_SETTINGS.count,
     });
     setSceneSettings(DEFAULT_SCENE_SETTINGS);
+    setGreetingSettings(DEFAULT_GREETING_SETTINGS);
     setTreeState('FORMED');
     showToast('已恢复默认雪花与圣诞树配置');
   }, [isMobile, showToast]);
@@ -295,7 +330,11 @@ export default function App() {
         customTextures={activePolaroidTextures}
         onDoubleClickScene={handleLaunchFirework}
         isMobile={isMobile}
+        greetingVisible={greetingSettings.visible}
       />
+
+      {/* Romantic Calligraphy Greeting & Custom Recipient Name */}
+      <GreetingOverlay greeting={greetingSettings} theme={currentTheme} />
 
       {/* Optional MediaPipe AI Hand Gesture Controller */}
       <GestureController
@@ -309,28 +348,11 @@ export default function App() {
         onStatusChange={setGestureStatus}
       />
 
-      {/* Minimal Top Bar */}
+      {/* Clean Top-Right Compact Action Cluster (No Top-Left Card) */}
       <header
-        className="fixed top-0 left-3 right-3 sm:left-4 sm:right-4 z-20 flex items-start justify-between pointer-events-none"
+        className="fixed top-0 left-3 right-3 sm:left-4 sm:right-4 z-20 flex items-start justify-end pointer-events-none"
         style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
       >
-        {/* Festive Title */}
-        <div className="pointer-events-auto">
-          <div className="inline-flex flex-col px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-[#07111f]/58 border border-white/10 backdrop-blur-md">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] sm:tracking-[0.26em] text-amber-300/90 font-semibold">
-                Merry Christmas
-              </span>
-              <span className="w-1 h-1 rounded-full bg-amber-300/60" />
-              <span className="text-[10px] sm:text-[11px] text-slate-300/85">{currentTheme.name}</span>
-            </div>
-            <h1 className="font-display text-sm sm:text-xl font-bold tracking-wide bg-gradient-to-r from-amber-100 via-yellow-200 to-sky-100 bg-clip-text text-transparent">
-              星雪圣诞树 · 3D 交互冬夜
-            </h1>
-          </div>
-        </div>
-
-        {/* Top-Right Compact Action Cluster */}
         <div className="pointer-events-auto flex items-center gap-2">
           {/* Gesture Control Toggle */}
           <button
@@ -484,6 +506,9 @@ export default function App() {
         onUpdateSnow={updateSnow}
         sceneSettings={sceneSettings}
         onUpdateScene={updateScene}
+        greetingSettings={greetingSettings}
+        onUpdateGreeting={updateGreeting}
+        onCopyShareLink={handleCopyShareLink}
         onResetAll={handleResetAll}
         customPhotoCount={customTextures.length}
         presetPhotoCount={presetTextures.length}

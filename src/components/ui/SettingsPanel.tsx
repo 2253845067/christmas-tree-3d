@@ -9,9 +9,11 @@ import {
   Wind,
   Sparkles,
   Check,
+  Heart,
+  Link2,
 } from 'lucide-react';
-import { SceneSettings, SnowSettings, SnowTintId, ThemeId } from '../../types';
-import { SNOW_PRESETS, SNOW_TINTS, THEME_LIST } from '../../config/themes';
+import { GreetingSettings, SceneSettings, SnowSettings, SnowTintId, ThemeId } from '../../types';
+import { BLESSING_PRESETS, SNOW_PRESETS, SNOW_TINTS, THEME_LIST } from '../../config/themes';
 import { SNOWFLAKE_MATERIALS, getSnowflakePreviewUrl } from '../../utils/snowflakeTextures';
 
 interface SettingsPanelProps {
@@ -21,6 +23,9 @@ interface SettingsPanelProps {
   onUpdateSnow: (patch: Partial<SnowSettings>) => void;
   sceneSettings: SceneSettings;
   onUpdateScene: (patch: Partial<SceneSettings>) => void;
+  greetingSettings: GreetingSettings;
+  onUpdateGreeting: (patch: Partial<GreetingSettings>) => void;
+  onCopyShareLink: () => void;
   onResetAll: () => void;
   customPhotoCount: number;
   presetPhotoCount: number;
@@ -105,6 +110,9 @@ export function SettingsPanel({
   onUpdateSnow,
   sceneSettings,
   onUpdateScene,
+  greetingSettings,
+  onUpdateGreeting,
+  onCopyShareLink,
   onResetAll,
   customPhotoCount,
   presetPhotoCount,
@@ -388,6 +396,90 @@ export function SettingsPanel({
           </>
         ) : (
           <>
+            {/* Custom Greeting & Share Link Builder */}
+            <div className="space-y-3 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-white flex items-center gap-1.5">
+                  <Heart className="w-3.5 h-3.5 text-rose-300" />
+                  专属祝福与名字定制
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onUpdateGreeting({ visible: !greetingSettings.visible })}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors ${
+                    greetingSettings.visible
+                      ? 'bg-amber-400/20 border-amber-300/45 text-amber-200'
+                      : 'bg-white/5 border-white/15 text-slate-400'
+                  }`}
+                >
+                  {greetingSettings.visible ? '显示中' : '已隐藏'}
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    专属名字（留空则不显示）
+                  </label>
+                  <input
+                    type="text"
+                    value={greetingSettings.name}
+                    onChange={(e) => onUpdateGreeting({ name: e.target.value, visible: true })}
+                    placeholder="例如：小雪 / Dear Friend"
+                    maxLength={24}
+                    className="w-full px-3 py-1.5 rounded-xl bg-[#050d1a]/80 border border-white/12 focus:border-amber-300/60 focus:outline-none text-xs text-white placeholder:text-slate-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">主标题（手写艺术体）</label>
+                  <input
+                    type="text"
+                    value={greetingSettings.mainText}
+                    onChange={(e) => onUpdateGreeting({ mainText: e.target.value, visible: true })}
+                    placeholder="Merry Christmas"
+                    maxLength={36}
+                    className="w-full px-3 py-1.5 rounded-xl bg-[#050d1a]/80 border border-white/12 focus:border-amber-300/60 focus:outline-none text-xs text-white placeholder:text-slate-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">圣诞祝福语</label>
+                  <input
+                    type="text"
+                    value={greetingSettings.subText}
+                    onChange={(e) => onUpdateGreeting({ subText: e.target.value, visible: true })}
+                    placeholder="写一句想对 TA 说的话..."
+                    maxLength={60}
+                    className="w-full px-3 py-1.5 rounded-xl bg-[#050d1a]/80 border border-white/12 focus:border-amber-300/60 focus:outline-none text-xs text-white placeholder:text-slate-500"
+                  />
+                </div>
+
+                {/* Quick Blessing Chips */}
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {BLESSING_PRESETS.map((line) => (
+                    <button
+                      key={line}
+                      type="button"
+                      onClick={() => onUpdateGreeting({ subText: line, visible: true })}
+                      className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] border border-white/8 text-[10px] text-slate-300 hover:text-white transition-colors truncate max-w-full"
+                    >
+                      {line}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onCopyShareLink}
+                className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-300/20 to-rose-300/20 hover:from-amber-300/30 hover:to-rose-300/30 border border-amber-300/40 text-xs font-medium text-amber-100 transition-all"
+              >
+                <Link2 className="w-3.5 h-3.5" />
+                <span>复制专属定制分享链接</span>
+              </button>
+            </div>
+
             {/* Theme Picker */}
             <div className="space-y-2.5">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">

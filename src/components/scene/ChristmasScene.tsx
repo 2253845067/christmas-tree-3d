@@ -19,6 +19,7 @@ interface SceneContentProps {
   onFinishFirework: (id: number) => void;
   customTextures: THREE.Texture[];
   isMobile: boolean;
+  greetingVisible: boolean;
 }
 
 function AtmosphereBackground({ theme }: { theme: ThemePalette }) {
@@ -48,34 +49,41 @@ function AtmosphereBackground({ theme }: { theme: ThemePalette }) {
   return null;
 }
 
-// Automatically adjusts camera distance on portrait / mobile screens so the full tree fits comfortably
+// Automatically adjusts camera distance and framing for portrait mobile & desktop left-greeting layout
 function ResponsiveCameraRig({
   controlsRef,
+  greetingVisible,
 }: {
   controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
+  greetingVisible: boolean;
 }) {
   const { camera, size } = useThree();
-  const lastOrientationRef = useRef<'portrait' | 'landscape' | null>(null);
+  const lastLayoutKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const aspect = size.width / Math.max(size.height, 1);
     const orientation: 'portrait' | 'landscape' = aspect < 0.82 ? 'portrait' : 'landscape';
+    const wideDesktop = aspect >= 1.15 && size.width >= 768;
+    const layoutKey = `${orientation}-${wideDesktop}-${greetingVisible}`;
 
-    if (lastOrientationRef.current !== orientation) {
-      lastOrientationRef.current = orientation;
+    if (lastLayoutKeyRef.current !== layoutKey) {
+      lastLayoutKeyRef.current = layoutKey;
       const targetZ =
         orientation === 'portrait'
-          ? THREE.MathUtils.clamp(31 / Math.max(aspect, 0.42), 50, 68)
-          : 42;
-      const targetY = orientation === 'portrait' ? 4.8 : 5.5;
-      camera.position.set(0, targetY, targetZ);
+          ? THREE.MathUtils.clamp(32 / Math.max(aspect, 0.42), 52, 70)
+          : 44;
+      const targetY = orientation === 'portrait' ? 4.4 : 5.2;
+      const offsetX = wideDesktop && greetingVisible ? -6.8 : 0;
+      const offsetY = orientation === 'portrait' ? (greetingVisible ? -3.4 : -1.4) : 0;
+
+      camera.position.set(offsetX, targetY, targetZ);
       camera.updateProjectionMatrix();
       if (controlsRef.current) {
-        controlsRef.current.target.set(0, orientation === 'portrait' ? -1.4 : 0, 0);
+        controlsRef.current.target.set(offsetX, offsetY, 0);
         controlsRef.current.update();
       }
     }
-  }, [camera, controlsRef, size.width, size.height]);
+  }, [camera, controlsRef, size.width, size.height, greetingVisible]);
 
   return null;
 }
@@ -90,6 +98,7 @@ function SceneContent({
   onFinishFirework,
   customTextures,
   isMobile,
+  greetingVisible,
 }: SceneContentProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
@@ -115,7 +124,7 @@ function SceneContent({
     <>
       <AtmosphereBackground theme={theme} />
       <PerspectiveCamera makeDefault position={[0, 5.5, 42]} fov={46} near={0.5} far={260} />
-      <ResponsiveCameraRig controlsRef={controlsRef} />
+      <ResponsiveCameraRig controlsRef={controlsRef} greetingVisible={greetingVisible} />
 
       <OrbitControls
         ref={controlsRef}

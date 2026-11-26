@@ -25,13 +25,20 @@ export interface SnowSettings {
 
 export interface SceneSettings {
   theme: ThemeId;
-  bloomIntensity: number; // 0.3 to 2.2 (default 1.25)
+  bloomIntensity: number; // 0.3 to 2.2 (default 0.85)
   autoRotate: boolean;
-  rotateSpeed: number;    // 0.1 to 2.0 (default 0.45)
+  rotateSpeed: number;    // 0.1 to 2.0 (default 0.42)
   showOrnaments: boolean;
   showPolaroids: boolean;
   showGarland: boolean;
   showGroundGlow: boolean;
+}
+
+export interface GreetingSettings {
+  visible: boolean;
+  mainText: string;
+  name: string;
+  subText: string;
 }
 
 export interface ThemePalette {
@@ -52,6 +59,9 @@ export interface ThemePalette {
   ambientColor: string;
   keyLightColor: string;
   accentHex: string;
+  greetingText: string;
+  greetingGlowPrimary: string;
+  greetingGlowSecondary: string;
 }
 
 export interface FireworkBurst {
